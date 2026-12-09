@@ -97,7 +97,7 @@ body.noerase #pw [data-k=e],body.nolock #pw [data-k=l]{display:none}
 <h1 class="hero">ابر دوز</h1>
 <div class="menu">
 <button class="btn main" data-go="game">▶ شروع بازی</button>
-<button class="btn" data-go="games">🎮 بازی‌های بیشتر</button>
+<a class="btn" href="https://younesitaha9-gif.github.io/hesam-bazar-hg/">🛍️ حسام بازار</a>
 <button class="btn" data-go="contact">✉️ ارتباط با ما</button>
 <button class="btn" id="inst">📲 افزودن به صفحه اصلی گوشی</button>
 </div>
@@ -295,6 +295,7 @@ let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
 $('#inst').onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null}else tip('در مرورگر، منوی ⋮ را بزن و «افزودن به صفحه اصلی» (Add to Home screen) یا «Install app» را انتخاب کن. در آیفون: دکمهٔ Share ← Add to Home Screen.',9000)};
 addEventListener('appinstalled',()=>tip('✅ ابر دوز به صفحه اصلی گوشی اضافه شد!'));
 if(matchMedia('(display-mode: standalone)').matches)$('#inst').style.display='none';
+if(location.search.includes('install=1')){tip('📲 برای نصب، دکمهٔ «افزودن به صفحه اصلی گوشی» را بزن.',9000);$('#inst').style.boxShadow='0 0 20px #ffd60a'}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 loadS();
 startMatch();
