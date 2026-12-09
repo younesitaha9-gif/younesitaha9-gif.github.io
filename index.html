@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بازی دوز</title>
+<style>
+:root{--bg:radial-gradient(circle at 50% 0,#2b1055,#0b0b1e 70%);--fg:#fff;--card:#ffffff14;--cell:#ffffff12;--bd:#ffffff22;--x:#ff4d6d;--o:#4dd2ff}
+[data-theme=light]{--bg:linear-gradient(160deg,#fef6e4,#e0f2ff);--fg:#1b1b2f;--card:#00000012;--cell:#ffffffaa;--bd:#00000022;--x:#e0173f;--o:#0a7bc4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+background:var(--bg);color:var(--fg);font-family:tahoma,sans-serif;padding:10px}
+h1{margin:6px 0;font-size:1.9rem;background:linear-gradient(90deg,#00b4ff,#ff2bd6);-webkit-background-clip:text;color:transparent}
+.row{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap;justify-content:center;align-items:center}
+.score div{padding:8px 14px;border-radius:12px;background:var(--card);font-size:.95rem}
+.x{color:var(--x)}.o{color:var(--o)}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:12px;padding:8px 13px;color:var(--fg);background:var(--card);transition:.2s}
+button.on{background:linear-gradient(90deg,#7b2ff7,#f107a3);color:#fff;box-shadow:0 0 14px #f107a380}
+#board{display:grid;gap:8px;margin:12px 0;--s:min(92px,calc((100vw - 60px) / var(--n)))}
+.c{width:var(--s);height:var(--s);border-radius:16px;background:var(--cell);font-size:calc(var(--s) * .55);font-weight:bold;
+display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.2s;border:1px solid var(--bd)}
+.c:hover{transform:scale(1.05)}
+.c.X{color:var(--x);text-shadow:0 0 12px var(--x)}
+.c.O{color:var(--o);text-shadow:0 0 12px var(--o)}
+.c.pop{animation:pop .3s}
+.c.win{background:#2bff8840;border-color:#2bff88;animation:pulse .8s infinite}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes pulse{50%{box-shadow:0 0 22px #2bff88}}
+#msg{height:28px;font-size:1.15rem}
+small{opacity:.7}
+</style>
+</head>
+<body>
+<h1>✦ بازی دوز ✦</h1>
+<div class="row">
+<button id="th" onclick="toggleTheme()">🌙</button>
+<button id="sn" onclick="toggleSound()">🔊</button>
+</div>
+<div class="row score">
+<div class="x">X: <b id="sx">0</b></div>
+<div>مساوی: <b id="sd">0</b></div>
+<div class="o">O: <b id="so">0</b></div>
+</div>
+<div class="row">
+<button id="m1" class="on" onclick="setMode(1)">😊 آسان</button>
+<button id="m2" onclick="setMode(2)">😈 سخت</button>
+<button id="m3" onclick="setMode(3)">👥 دو نفره</button>
+</div>
+<div class="row"><small>اندازه تخته:</small>
+<button id="n3" class="on" onclick="setSize(3)">3×3</button>
+<button id="n4" onclick="setSize(4)">4×4</button>
+<button id="n5" onclick="setSize(5)">5×5</button>
+<button id="n6" onclick="setSize(6)">6×6</button>
+</div>
+<div id="board"></div>
+<div id="msg"></div>
+<button onclick="reset()">🔄 دور جدید</button>
+<script>
+let n=3,k=3,b,turn,over,mode=1,lines,sound=true,ac,cells=[];
+const sc={X:0,O:0,D:0};
+const boardEl=document.getElementById('board'),msg=document.getElementById('msg');
+function beep(f,d=.12,t='sine',delay=0){if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+delay;o.type=t;o.frequency.value=f;
+g.gain.setValueAtTime(.2,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+d)}catch(e){}}
+function toggleSound(){sound=!sound;document.getElementById('sn').textContent=sound?'🔊':'🔇';beep(600)}
+function applyTheme(t){document.documentElement.dataset.theme=t;document.getElementById('th').textContent=t=='dark'?'🌙':'☀️'}
+function toggleTheme(){const t=document.documentElement.dataset.theme=='dark'?'light':'dark';localStorage.setItem('theme',t);applyTheme(t);beep(450)}
+function build(){lines=[];const D=[[0,1],[1,0],[1,1],[1,-1]];
+for(let r=0;r<n;r++)for(let c=0;c<n;c++)for(const[dr,dc]of D){
+const er=r+dr*(k-1),ec=c+dc*(k-1);if(er<0||er>=n||ec<0||ec>=n)continue;
+lines.push([...Array(k).keys()].map(i=>(r+dr*i)*n+c+dc*i))}}
+function win(b){for(const l of lines){const f=b[l[0]];if(f&&l.every(i=>b[i]==f))return l}return null}
+function mm(b,t){const l=win(b);if(l)return b[l[0]]=='O'?1:-1;if(!b.includes(''))return 0;
+let r=t=='O'?-2:2;for(let i=0;i<9;i++)if(!b[i]){b[i]=t;const s=mm(b,t=='O'?'X':'O');b[i]='';
+r=t=='O'?Math.max(r,s):Math.min(r,s)}return r}
+function aiMove(){const f=[...b.keys()].filter(i=>!b[i]);
+if(mode==1&&Math.random()<.4)return f[Math.random()*f.length|0];
+if(n==3){let best=-2,m=[];for(const i of f){b[i]='O';const s=mm(b,'X');b[i]='';
+if(s>best){best=s;m=[i]}else if(s==best)m.push(i)}return m[Math.random()*m.length|0]}
+for(const p of['O','X'])for(const i of f){b[i]=p;const w=win(b);b[i]='';if(w)return i}
+const mid=(n-1)/2;let bi=f[0],bs=1e9;
+for(const i of f){const s=Math.hypot(Math.floor(i/n)-mid,i%n-mid)+Math.random()*1.5;if(s<bs){bs=s;bi=i}}return bi}
+function render(){document.getElementById('sx').textContent=sc.X;document.getElementById('so').textContent=sc.O;document.getElementById('sd').textContent=sc.D}
+function place(i){b[i]=turn;cells[i].textContent=turn;cells[i].classList.add(turn,'pop');
+const l=win(b);
+if(l){over=1;l.forEach(j=>cells[j].classList.add('win'));sc[turn]++;msg.textContent='🎉 بازیکن '+turn+' برنده شد!';
+[523,659,784,1047].forEach((f,j)=>beep(f,.18,'triangle',j*.12))}
+else if(!b.includes('')){over=1;sc.D++;msg.textContent='🤝 مساوی شد!';beep(200,.4,'sawtooth')}
+else{beep(turn=='X'?520:380,.1);turn=turn=='X'?'O':'X';msg.textContent='نوبت '+turn}
+render()}
+function click(i){if(over||b[i]||(mode<3&&turn=='O'))return;place(i);
+if(!over&&mode<3){msg.textContent='🤖 کامپیوتر فکر می‌کند...';setTimeout(()=>{if(!over)place(aiMove())},500)}}
+function reset(){b=Array(n*n).fill('');turn='X';over=0;msg.textContent='نوبت X';
+boardEl.innerHTML='';boardEl.style.gridTemplateColumns=`repeat(${n},var(--s))`;boardEl.style.setProperty('--n',n);
+cells=b.map((_,i)=>{const d=document.createElement('div');d.className='c';d.onclick=()=>click(i);boardEl.appendChild(d);return d});render()}
+function setMode(m){mode=m;[1,2,3].forEach(i=>document.getElementById('m'+i).classList.toggle('on',i==m));reset()}
+function setSize(s){n=s;k=s==3?3:4;[3,4,5,6].forEach(i=>document.getElementById('n'+i).classList.toggle('on',i==s));build();reset()}
+applyTheme(localStorage.getItem('theme')||'dark');build();reset();
+</script>
+</body>
+</html>
